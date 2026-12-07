@@ -284,11 +284,19 @@ body:not([data-mode=kb]) .pi textarea{pointer-events:none}
  <button class="bk gold" id="bk">Guardar copia en iCloud</button>
  <button class="bk" id="rs">Cargar copia</button>
  <span id="lastbk"></span>
- <span class="ver">Versión 6</span>
+ <span class="ver">Versión 7</span>
  <input type="file" id="file" accept="application/json,.json" hidden>
  <p class="tip">Todo se guarda en este dispositivo y funciona sin conexión. Para pasar los cambios entre el móvil y el iPad: en uno pulsa <b>Guardar copia en iCloud</b> y elige Guardar en Archivos, iCloud Drive (sustituye la anterior). En el otro pulsa <b>Cargar copia</b> y elige ese archivo: se quedará con lo más reciente de cada día. En <b>Lápiz</b>, el Apple Pencil escribe y el dedo desplaza la página. En <b>Teclado</b> también puedes escribir a mano con el Pencil sobre cualquier línea: el iPad lo convierte en texto.</p>
 </footer>
 <div id="toast" role="status"></div>
+<aside class="tray" id="cis" aria-label="Traer del Calendario" aria-hidden="true">
+ <header><h2>Traer del Calendario</h2><button class="x" id="cix" aria-label="Cerrar">×</button></header>
+ <div class="evf">
+  <p class="hint">Usa primero el atajo «Calendario a agenda» en tu iPhone o iPad. Luego pega aquí lo que ha copiado.</p>
+  <label>Citas copiadas<textarea id="citx" rows="6" style="border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--paper);color:var(--ink);font:15px Jost,sans-serif;resize:vertical" placeholder="2027-01-05 09:00 | Dentista"></textarea></label>
+  <div class="acts"><button class="cvb" id="cigo" type="button">Pasar a la agenda</button><button class="lnk" id="cipaste" type="button">Pegar</button></div>
+ </div>
+</aside>
 <aside class="tray" id="evs" aria-label="Aviso y Calendario" aria-hidden="true">
  <header><h2>Aviso y Calendario</h2><button class="x" id="evx" aria-label="Cerrar">×</button></header>
  <form class="evf" id="evf" onsubmit="return false">
@@ -317,6 +325,7 @@ const TODO_MIN=9,SECS=['h','t','f'];
 const INK={k:'--ink',g:'--gold',r:'--pink'},INKN={k:'Negro',g:'Dorado',r:'Rosa'};
 const HLC={hy:'#ffe066',hp:'#ff9ec4',hm:'#9fe3c6',hb:'#9fd0ff',hl:'#d2b6ff'},HLN={hy:'Amarillo',hp:'Rosa',hm:'Menta',hb:'Azul',hl:'Lila'};
 const BELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+const CALI='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14v5M9.5 16.5 12 19l2.5-2.5"/></svg>';
 const FONTS={pc:'Ordenador',caveat:'Caveat',dancing:'Caligrafía',kalam:'Kalam',patrick:'Redondita',indie:'Alegre',eleg:'Elegante'};
 const PIC={rosa:'#f9c6d3',amarillo:'#fff1a8',menta:'#c9f0dd',lila:'#e3d4ff',crema:'#fff8ec'};
 const FIRST='2026-12-01',LAST='2027-12-31';
@@ -538,6 +547,7 @@ function renderDay(){
    <div class="seg sz">${[[1.2,6,'Fino'],[2,9,'Medio'],[3.4,13,'Grueso']].map(([v,px,l])=>`<button data-size="${v}" aria-label="Trazo ${l}"><i style="width:${px}px;height:${px}px"></i></button>`).join('')}</div>
    <button class="undo" id="undo" aria-label="Deshacer trazo">${ICON.undo}</button>
    <button class="stkb" id="stkbtn">${ICON.stk}<span>Pegatinas</span></button>
+   <button class="stkb" id="calbtn" type="button">${CALI}<span>Calendario</span></button>
    <select class="lt" id="font" aria-label="Letra de la línea seleccionada y de lo próximo que escribas">${Object.keys(FONTS).map(f=>`<option value="${f}"${pref.font===f?' selected':''}>Letra: ${FONTS[f]}</option>`).join('')}</select>
    <button class="cvb" id="conv" hidden>${ICON.cv}<span>Pasar a letra</span></button>
   </div>
@@ -608,6 +618,7 @@ document.querySelectorAll('.top .seg button').forEach(b=>b.onclick=()=>{
  else{const t=new Date();gDay(S.d&&P(S.d).getMonth()===S.m&&P(S.d).getFullYear()===S.y?S.d:(t.getFullYear()===S.y&&t.getMonth()===S.m?todayK():K(S.y,S.m,1)))}
 });
 main.addEventListener('click',e=>{
+ if(e.target.closest('#calbtn'))return openCal();
  const bl=e.target.closest('[data-bell]');if(bl)return openEv(+bl.dataset.bell);
  const t=e.target.closest('[data-k],[data-m],[data-mode],[data-color],[data-hcolor],[data-size],#undo,#more,#stkbtn,#conv');if(!t)return;
  if(t.dataset.k)return gDay(t.dataset.k);
@@ -956,6 +967,51 @@ document.getElementById('evgo').onclick=async()=>{
  const b=main.querySelector(`[data-bell="${evH}"]`);if(b)b.classList.add('on');
  const ok=await sendIcs((e.t.replace(/[^\wÀ-ÿ -]/g,'').trim().slice(0,40)||'cita')+'.ics',makeIcs(S.d,e));
  closeEv();if(ok)toast('Pulsa «Añadir» en Calendario para guardarla con su aviso');
+};
+const cis=document.getElementById('cis');
+function openCal(){if(typeof closeTray==='function')closeTray();closeEv();document.getElementById('citx').value='';cis.classList.add('on');cis.setAttribute('aria-hidden','false');tryPaste()}
+function closeCal(){cis.classList.remove('on');cis.setAttribute('aria-hidden','true')}
+document.getElementById('cix').onclick=closeCal;
+async function tryPaste(){try{const t=await navigator.clipboard.readText();if(t&&/\d{1,2}:\d{2}/.test(t))document.getElementById('citx').value=t}catch(x){}}
+document.getElementById('cipaste').onclick=tryPaste;
+const MESC={ene:1,feb:2,mar:3,abr:4,may:5,jun:6,jul:7,ago:8,sep:9,set:9,oct:10,nov:11,dic:12,jan:1,apr:4,aug:8,dec:12};
+function parseCal(txt){
+ const out=[];
+ String(txt).split(/\r?\n/).forEach(l=>{
+  l=l.trim();if(!l)return;let m,y,mo,da,hh,mi,rest;
+  if((m=l.match(/(\d{4})-(\d{1,2})-(\d{1,2})[ T,]+(\d{1,2})[:.](\d{2})(?::\d{2})?\s*(.*)$/))){[,y,mo,da,hh,mi,rest]=m}
+  else if((m=l.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})[ ,]+(?:a las )?(\d{1,2})[:.](\d{2})\s*(.*)$/))){[,da,mo,y,hh,mi,rest]=m;if(y.length===2)y='20'+y}
+  else if((m=l.match(/(\d{1,2}) (?:de )?([a-zA-Z]{3})[a-zA-Z.]* (?:de )?(\d{4}),? (?:a las )?(\d{1,2})[:.](\d{2})\s*(.*)$/))){[,da,mo,y,hh,mi,rest]=m;mo=MESC[mo.toLowerCase()];if(!mo)return}
+  else return;
+  const k=y+'-'+String(+mo).padStart(2,'0')+'-'+String(+da).padStart(2,'0');
+  const t=String(rest||'').replace(/^[\s|·\-–—:]+/,'').trim()||'Cita';
+  out.push({k,h:+hh,m:+mi,t});
+ });
+ return out;
+}
+function importCal(list){
+ let n=0,skip=0,first=null;
+ list.forEach(e=>{
+  if(e.k<FIRST||e.k>LAST){skip++;return}
+  const d=dd(e.k);
+  const all=[...Object.values(d.h),...d.t.map(x=>x.x)].join('\n');
+  if(all.includes(e.t)){skip++;return}
+  if(e.h===0&&e.m===0){let i=d.t.findIndex(x=>!x.x);if(i<0){d.t.push({x:'',d:false});i=d.t.length-1}d.t[i].x=e.t}
+  else{
+   const h=Math.min(22,Math.max(7,e.h)),label=(e.m||e.h!==h?e.h+':'+String(e.m).padStart(2,'0')+' ':'')+e.t;
+   if(!d.h[h])d.h[h]=label;else if(!d.h[h+'b'])d.h[h+'b']=label;else d.h[h+'b']+=' · '+label;
+  }
+  saveDay(e.k);n++;if(!first||e.k<first)first=e.k;
+ });
+ return {n,skip,first};
+}
+document.getElementById('cigo').onclick=()=>{
+ const list=parseCal(document.getElementById('citx').value);
+ if(!list.length){toast('No encuentro citas. Usa primero el atajo y pega aquí');return}
+ const r=importCal(list);closeCal();
+ if(!r.n){toast('Esas citas ya estaban en la agenda');return}
+ toast(r.n===1?'1 cita pasada a la agenda':r.n+' citas pasadas a la agenda');
+ if(S.view==='d'&&S.d===r.first){renderDay();drawAll()}else gDay(r.first);
 };
 document.getElementById('evdel').onclick=()=>{
  const d=dd(S.d);if(d.ev){delete d.ev[evH];if(!Object.keys(d.ev).length)delete d.ev}saveDay(S.d);
