@@ -233,6 +233,18 @@ body:not([data-mode=kb]) .pi textarea{pointer-events:none}
  .pen{display:none}
 }
 @media (max-width:420px){.year{grid-template-columns:minmax(0,1fr)}}
+.hr .t{position:relative}
+.bell{position:relative;z-index:6;display:grid;place-items:center;width:34px;height:34px;margin-top:4px;border-radius:50%;color:var(--gold);opacity:.45;background:transparent;border:0;cursor:pointer;pointer-events:auto}
+.bell svg{width:18px;height:18px}
+.bell.on{opacity:1;background:var(--ink);color:var(--gold)}
+.hr .t{flex-direction:column;align-items:center;justify-content:flex-start}
+.evf{display:grid;gap:12px;max-width:560px}
+.evf label{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--mute)}
+.evf input,.evf select{min-height:46px;border:1px solid var(--line);border-radius:14px;padding:0 14px;background:var(--paper);color:var(--ink);font:16px Jost,sans-serif}
+.evf .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.evf .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:4px}
+.evf .lnk{min-height:44px;padding:0 10px;color:var(--mute);text-decoration:underline;background:none;border:0;font:15px Jost,sans-serif}
+.evf .hint{margin:0;font-size:13px;color:var(--mute);font-weight:400}
 </style>
 </head>
 <body data-mode="kb">
@@ -272,11 +284,22 @@ body:not([data-mode=kb]) .pi textarea{pointer-events:none}
  <button class="bk gold" id="bk">Guardar copia en iCloud</button>
  <button class="bk" id="rs">Cargar copia</button>
  <span id="lastbk"></span>
- <span class="ver">Versión 5</span>
+ <span class="ver">Versión 6</span>
  <input type="file" id="file" accept="application/json,.json" hidden>
  <p class="tip">Todo se guarda en este dispositivo y funciona sin conexión. Para pasar los cambios entre el móvil y el iPad: en uno pulsa <b>Guardar copia en iCloud</b> y elige Guardar en Archivos, iCloud Drive (sustituye la anterior). En el otro pulsa <b>Cargar copia</b> y elige ese archivo: se quedará con lo más reciente de cada día. En <b>Lápiz</b>, el Apple Pencil escribe y el dedo desplaza la página. En <b>Teclado</b> también puedes escribir a mano con el Pencil sobre cualquier línea: el iPad lo convierte en texto.</p>
 </footer>
 <div id="toast" role="status"></div>
+<aside class="tray" id="evs" aria-label="Aviso y Calendario" aria-hidden="true">
+ <header><h2>Aviso y Calendario</h2><button class="x" id="evx" aria-label="Cerrar">×</button></header>
+ <form class="evf" id="evf" onsubmit="return false">
+  <label>Qué es<input id="evt" autocomplete="off" placeholder="Por ejemplo: Dentista"></label>
+  <div class="row2"><label>Hora<input id="evh" type="time" step="300"></label>
+  <label>Dura<select id="evd"><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1 hora</option><option value="90">1 h 30 min</option><option value="120">2 horas</option><option value="180">3 horas</option><option value="240">4 horas</option></select></label></div>
+  <div class="row2"><label>Aviso<select id="ev1"></select></label><label>Segundo aviso<select id="ev2"></select></label></div>
+  <p class="hint">Calendario de Apple es quien hace sonar el aviso, también con la agenda cerrada.</p>
+  <div class="acts"><button class="cvb" id="evgo" type="button">Añadir al Calendario</button><button class="lnk" id="evdel" type="button">Quitar aviso</button></div>
+ </form>
+</aside>
 <aside class="tray" id="tray" aria-label="Pegatinas" aria-hidden="true">
  <header><h2>Pegatinas</h2><button class="x" id="trayx" aria-label="Cerrar">×</button></header>
  <nav class="chips" id="chips" aria-label="Categorías"></nav>
@@ -293,6 +316,7 @@ const HRS=[];for(let h=7;h<=22;h++)HRS.push(h);
 const TODO_MIN=9,SECS=['h','t','f'];
 const INK={k:'--ink',g:'--gold',r:'--pink'},INKN={k:'Negro',g:'Dorado',r:'Rosa'};
 const HLC={hy:'#ffe066',hp:'#ff9ec4',hm:'#9fe3c6',hb:'#9fd0ff',hl:'#d2b6ff'},HLN={hy:'Amarillo',hp:'Rosa',hm:'Menta',hb:'Azul',hl:'Lila'};
+const BELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
 const FONTS={pc:'Ordenador',caveat:'Caveat',dancing:'Caligrafía',kalam:'Kalam',patrick:'Redondita',indie:'Alegre',eleg:'Elegante'};
 const PIC={rosa:'#f9c6d3',amarillo:'#fff1a8',menta:'#c9f0dd',lila:'#e3d4ff',crema:'#fff8ec'};
 const FIRST='2026-12-01',LAST='2027-12-31';
@@ -382,7 +406,7 @@ function hol(y){
 /* ---------- datos ---------- */
 function dd(k){const d=S.days[k]||(S.days[k]={});d.h=d.h||{};d.t=d.t||[];d.f=d.f||'';d.n=d.n||{};return d}
 function inkCount(d){return d&&d.n?Object.values(d.n).reduce((a,b)=>a+(b||0),0):0}
-function has(k){const d=S.days[k];if(!d)return false;return Object.values(d.h||{}).some(Boolean)||(d.t||[]).some(t=>t.x||t.d)||!!d.f||inkCount(d)>0||!!(d.k&&d.k.length)}
+function has(k){const d=S.days[k];if(!d)return false;return Object.values(d.h||{}).some(Boolean)||!!(d.ev&&Object.keys(d.ev).length)||(d.t||[]).some(t=>t.x||t.d)||!!d.f||inkCount(d)>0||!!(d.k&&d.k.length)}
 /* almacenamiento en el dispositivo (IndexedDB, con localStorage de respaldo) */
 const KV=(()=>{let p;
  const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('agenda-lvg',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
@@ -519,7 +543,7 @@ function renderDay(){
   </div>
  </div>
  <div class="cols">
-  <section class="card sec" data-s="h"><h3>Horario</h3><div class="pad">${HRS.map(h=>`<div class="hr"><span class="t">${p2(h)}:00</span><div class="ln"><input data-h="${h}" autocomplete="off" enterkeyhint="next" aria-label="${h}:00"><input data-h="${h}b" autocomplete="off" enterkeyhint="next" aria-label="${h}:00, segunda línea"></div></div>`).join('')}<div class="stk"></div><canvas></canvas></div></section>
+  <section class="card sec" data-s="h"><h3>Horario</h3><div class="pad">${HRS.map(h=>`<div class="hr"><span class="t">${p2(h)}:00<button class="bell${d.ev&&d.ev[h]?' on':''}" data-bell="${h}" type="button" aria-label="Aviso y Calendario a las ${h}:00">${BELL}</button></span><div class="ln"><input data-h="${h}" autocomplete="off" enterkeyhint="next" aria-label="${h}:00"><input data-h="${h}b" autocomplete="off" enterkeyhint="next" aria-label="${h}:00, segunda línea"></div></div>`).join('')}<div class="stk"></div><canvas></canvas></div></section>
   <div class="side">
    <section class="card sec" data-s="t"><h3>Tareas</h3><div class="pad">${Array.from({length:tn},(_,i)=>`<div class="td"><input type="checkbox" data-ti="${i}" aria-label="Hecho"><input class="tx" data-ti="${i}" autocomplete="off" enterkeyhint="next" aria-label="Tarea ${i+1}"></div>`).join('')}<div class="stk"></div><canvas></canvas></div><button class="more" id="more">+ Añadir línea</button></section>
    <section class="card sec" data-s="f"><h3>Notas</h3><div class="pad"><textarea id="free" aria-label="Notas"></textarea><div class="stk"></div><canvas></canvas></div></section>
@@ -584,6 +608,7 @@ document.querySelectorAll('.top .seg button').forEach(b=>b.onclick=()=>{
  else{const t=new Date();gDay(S.d&&P(S.d).getMonth()===S.m&&P(S.d).getFullYear()===S.y?S.d:(t.getFullYear()===S.y&&t.getMonth()===S.m?todayK():K(S.y,S.m,1)))}
 });
 main.addEventListener('click',e=>{
+ const bl=e.target.closest('[data-bell]');if(bl)return openEv(+bl.dataset.bell);
  const t=e.target.closest('[data-k],[data-m],[data-mode],[data-color],[data-hcolor],[data-size],#undo,#more,#stkbtn,#conv');if(!t)return;
  if(t.dataset.k)return gDay(t.dataset.k);
  if(t.dataset.m)return gMonth(S.y,+t.dataset.m);
@@ -887,6 +912,55 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{});
  let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;flush();setTimeout(()=>location.reload(),300)});
 }
+const ALS=[[-1,'Sin aviso'],[0,'A la hora'],[5,'5 min antes'],[10,'10 min antes'],[15,'15 min antes'],[30,'30 min antes'],[60,'1 hora antes'],[120,'2 horas antes'],[1440,'1 día antes'],[2880,'2 días antes'],[10080,'1 semana antes']];
+let evH=null;const evs=document.getElementById('evs');
+['ev1','ev2'].forEach(id=>{document.getElementById(id).innerHTML=ALS.map(a=>`<option value="${a[0]}">${a[1]}</option>`).join('')});
+function openEv(h){
+ evH=h;const d=S.days[S.d]||{},e=(d.ev&&d.ev[h])||null,hh=d.h||{};
+ document.getElementById('evt').value=e?e.t:[hh[h],hh[h+'b']].filter(Boolean).join(' · ');
+ document.getElementById('evh').value=e?e.s:(String(h).padStart(2,'0')+':00');
+ document.getElementById('evd').value=String(e?e.m:60);
+ document.getElementById('ev1').value=String(e?e.a[0]:15);
+ document.getElementById('ev2').value=String(e&&e.a[1]!==undefined?e.a[1]:-1);
+ document.getElementById('evdel').hidden=!e;
+ if(typeof closeTray==='function')closeTray();
+ evs.classList.add('on');evs.setAttribute('aria-hidden','false');
+}
+function closeEv(){evs.classList.remove('on');evs.setAttribute('aria-hidden','true')}
+document.getElementById('evx').onclick=closeEv;
+function icsEsc(t){return String(t).replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n')}
+function icsFold(l){let o='';while(l.length>74){o+=l.slice(0,74)+'\r\n ';l=l.slice(74)}return o+l}
+function icsT(dt){const p=n=>String(n).padStart(2,'0');return dt.getFullYear()+p(dt.getMonth()+1)+p(dt.getDate())+'T'+p(dt.getHours())+p(dt.getMinutes())+'00'}
+function makeIcs(k,e){
+ const [y,mo,da]=k.split('-').map(Number),[hh,mm]=e.s.split(':').map(Number);
+ const st=new Date(y,mo-1,da,hh,mm),en=new Date(st.getTime()+e.m*60000);
+ const z=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+ const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Agenda LVG//ES','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+e.id+'@agenda-lvg','DTSTAMP:'+z,'DTSTART:'+icsT(st),'DTEND:'+icsT(en),'SUMMARY:'+icsEsc(e.t||'Cita'),'DESCRIPTION:'+icsEsc('Desde Agenda LVG')];
+ [...new Set(e.a.filter(a=>a>=0))].forEach(a=>L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.t||'Cita'),'TRIGGER:'+(a===0?'PT0M':'-PT'+a+'M'),'END:VALARM'));
+ L.push('END:VEVENT','END:VCALENDAR');
+ return L.map(icsFold).join('\r\n')+'\r\n';
+}
+async function sendIcs(name,txt){
+ const blob=new Blob([txt],{type:'text/calendar;charset=utf-8'});
+ const inFrame=window.top!==window;
+ if(inFrame&&navigator.canShare){const file=new File([blob],name,{type:'text/calendar'});if(navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return true}catch(x){if(x.name==='AbortError')return false}}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return true;
+}
+function readEv(){
+ const d=S.days[S.d]||{},old=d.ev&&d.ev[evH];
+ const a=[+document.getElementById('ev1').value,+document.getElementById('ev2').value];
+ return {id:old&&old.id||(S.d+'-'+evH+'-'+Math.random().toString(36).slice(2,8)),t:document.getElementById('evt').value.trim()||'Cita',s:document.getElementById('evh').value||(String(evH).padStart(2,'0')+':00'),m:+document.getElementById('evd').value||60,a};
+}
+document.getElementById('evgo').onclick=async()=>{
+ if(evH===null)return;const e=readEv(),d=dd(S.d);d.ev=d.ev||{};d.ev[evH]=e;saveDay(S.d);
+ const b=main.querySelector(`[data-bell="${evH}"]`);if(b)b.classList.add('on');
+ const ok=await sendIcs((e.t.replace(/[^\wÀ-ÿ -]/g,'').trim().slice(0,40)||'cita')+'.ics',makeIcs(S.d,e));
+ closeEv();if(ok)toast('Pulsa «Añadir» en Calendario para guardarla con su aviso');
+};
+document.getElementById('evdel').onclick=()=>{
+ const d=dd(S.d);if(d.ev){delete d.ev[evH];if(!Object.keys(d.ev).length)delete d.ev}saveDay(S.d);
+ const b=main.querySelector(`[data-bell="${evH}"]`);if(b)b.classList.remove('on');closeEv();toast('Aviso quitado de la agenda. Si ya estaba en Calendario, bórralo allí también');
+};
 }
 </script>
 </body>
