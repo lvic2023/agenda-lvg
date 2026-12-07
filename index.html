@@ -290,7 +290,7 @@ const HRS=[];for(let h=7;h<=22;h++)HRS.push(h);
 const TODO_MIN=9,SECS=['h','t','f'];
 const INK={k:'--ink',g:'--gold',r:'--pink'},INKN={k:'Negro',g:'Dorado',r:'Rosa'};
 const HLC={hy:'#ffe066',hp:'#ff9ec4',hm:'#9fe3c6',hb:'#9fd0ff',hl:'#d2b6ff'},HLN={hy:'Amarillo',hp:'Rosa',hm:'Menta',hb:'Azul',hl:'Lila'};
-const FONTS={caveat:'Caveat',dancing:'Caligrafía',kalam:'Kalam',patrick:'Redondita',indie:'Alegre',eleg:'Elegante'};
+const FONTS={pc:'Ordenador',caveat:'Caveat',dancing:'Caligrafía',kalam:'Kalam',patrick:'Redondita',indie:'Alegre',eleg:'Elegante'};
 const PIC={rosa:'#f9c6d3',amarillo:'#fff1a8',menta:'#c9f0dd',lila:'#e3d4ff',crema:'#fff8ec'};
 const FIRST='2026-12-01',LAST='2027-12-31';
 const clampK=k=>k<FIRST?FIRST:k>LAST?LAST:k;
@@ -356,7 +356,7 @@ const todayK=()=>KD(new Date());
 const LS='lvg-agenda:';
 const lsGet=k=>{try{return JSON.parse(localStorage.getItem(LS+k))}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}};
-const pref=Object.assign({mode:'kb',color:'k',size:2,hol:true,hcolor:'hy',font:'caveat'},lsGet('pref')||{});
+const pref=Object.assign({mode:'kb',color:'k',size:2,hol:true,hcolor:'hy',font:'pc'},lsGet('pref')||{});
 const savePref=()=>lsSet('pref',pref);
 const S={view:'y',y:2027,m:0,d:null,days:{},gone:{},ink:{},undo:[],lib:{},sel:null,placing:null};
 let base=null;
@@ -511,7 +511,7 @@ function renderDay(){
    <div class="seg sz">${[[1.2,6,'Fino'],[2,9,'Medio'],[3.4,13,'Grueso']].map(([v,px,l])=>`<button data-size="${v}" aria-label="Trazo ${l}"><i style="width:${px}px;height:${px}px"></i></button>`).join('')}</div>
    <button class="undo" id="undo" aria-label="Deshacer trazo">${ICON.undo}</button>
    <button class="stkb" id="stkbtn">${ICON.stk}<span>Pegatinas</span></button>
-   <select class="lt" id="font" hidden aria-label="Estilo de letra para lo escrito a mano">${Object.keys(FONTS).map(f=>`<option value="${f}"${(d.hf||pref.font)===f?' selected':''}>Letra: ${FONTS[f]}</option>`).join('')}</select>
+   <select class="lt" id="font" aria-label="Estilo de letra">${Object.keys(FONTS).map(f=>`<option value="${f}"${pref.font===f?' selected':''}>Letra: ${FONTS[f]}</option>`).join('')}</select>
    <button class="cvb" id="conv" hidden>${ICON.cv}<span>Pasar a letra</span></button>
   </div>
  </div>
@@ -532,11 +532,8 @@ function fillDay(){
  applyFonts();
 }
 function applyFonts(){
- const d=S.days[S.d]||{},cv=d.cv||{},font=d.hf||pref.font;
- main.querySelectorAll('input[data-h]').forEach(i=>{if(cv['h'+i.dataset.h])i.dataset.font=font;else delete i.dataset.font});
- main.querySelectorAll('.td .tx').forEach(i=>{if(cv['t'+i.dataset.ti])i.dataset.font=font;else delete i.dataset.font});
- const f=$('#free');if(f){if(cv.f)f.dataset.font=font;else delete f.dataset.font}
- main.querySelectorAll('.pi textarea').forEach(t=>t.dataset.font=font);
+ const font=FONTS[pref.font]&&pref.font!=='pc'?pref.font:null;
+ main.querySelectorAll('input[data-h],.td .tx,#free,.pi textarea').forEach(i=>{if(font)i.dataset.font=font;else delete i.dataset.font});
 }
 function render(scroll){
  document.querySelectorAll('.top .seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.view));
@@ -614,7 +611,7 @@ main.addEventListener('input',e=>{
 });
 main.addEventListener('change',e=>{
  const el=e.target;
- if(el.id==='font'){const d=dd(S.d);d.hf=el.value;pref.font=el.value;savePref();applyFonts();saveDay(S.d);return}
+ if(el.id==='font'){pref.font=el.value;savePref();applyFonts();return}
  if(el.type!=='checkbox'||S.view!=='d')return;
  const d=dd(S.d),i=+el.dataset.ti;fillT(d,i);d.t[i].d=el.checked;el.parentNode.classList.toggle('done',el.checked);saveDay(S.d);
 });
